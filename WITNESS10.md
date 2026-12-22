@@ -1,0 +1,7 @@
+# Dynamic cone witness on ten Qwen2.5-0.5B prompts
+
+Run python witness10.py in the environment from QWEN1000.md. No dataset download required. The benchmark reused the ten final normalized vectors from the same original prompts and tied embedding weights. One warmup on two of those inputs, five randomized paired rounds on ten distinct prompts. Times cover single top-1 head calls only.
+
+SOC uses the query-independent Dynamic int8 index. It scans every compressed row and forms a numerical interval as documented in QWEN1000.md. A cone's upper bound is the largest row upper bound within it. The largest row lower bound gives a floor. V6 opens cones in decreasing upper-bound order, discards rows below the floor or current best lower bound, and tightens surviving intervals using FP64 products with an FP32 rounding allowance. Stop when no unopened cone can beat the incumbent. Ambiguous refined comparisons trigger a full FP32 pass. No fixed logit margin, fixed probe count or previous-token cache. Numerical assumptions apply, not a formal guarantee on arbitrary hardware.
+
+[Results](results/witness10.csv): 10/10 IDs matched in every round, no fallback. Mean 2.6 cones and 4.3 rows refined per input. Mean baseline 26.142 ms, dynamic 24.436 ms (1.070x). Setup 10.804 s excluded. The compressed vocabulary scan still touches 151936 rows. The 10x target was missed. Development control with whole-cone refinement on separately packed blocks took 31.659 ms vs 29.438 ms baseline. This small sample is exploratory.
